@@ -214,8 +214,7 @@ identity. It is distinct from the UUID used by application APIs. See
 ```
 .
 ├── docker-compose.yml
-├── .env.example          ← commit this
-├── .env                  ← DO NOT commit (gitignored)
+├── .env.example                         
 ├── Makefile
 ├── scripts/
 │   ├── seed.py
