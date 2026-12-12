@@ -32,6 +32,12 @@ make up
 make shell-trino
 ```
 
+On first startup, Compose builds MinIO and its bucket client (`mc`) from pinned
+commits in the official upstream repositories. The build downloads Go dependencies
+and takes several minutes. Later starts reuse the local images. After changing
+[the source pins](conf/minio/Dockerfile), run `docker compose up -d --build`.
+The server stores objects in the `minio_data` volume.
+
 ## Service URLs
 
 | Service       | URL                        | Access         |
