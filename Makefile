@@ -13,7 +13,7 @@ BENCH_WARMUP ?= 1
 
 # Start all services
 up:
-	docker compose up -d
+	docker compose up -d --wait
 
 # Stop all services (keep data)
 down:

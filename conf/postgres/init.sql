@@ -10,3 +10,4 @@ WHERE NOT EXISTS (SELECT 1 FROM pg_database WHERE datname = name)
 \ir migrations/003_users_email_verification.sql
 \ir migrations/004_research.sql
 \ir migrations/005_research_freeze_share.sql
+\ir migrations/006_users_token_version.sql
