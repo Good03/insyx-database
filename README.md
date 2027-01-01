@@ -8,6 +8,23 @@ Thesis: *Lakehouse Architecture for Science of Science: Database Model Design an
 
 - Docker Desktop ≥ 4.x with Compose v2
 - 8 GB RAM allocated to Docker (Trino needs 4 GB)
+- Python ≥ 3.11 for the scripts (required by the `trino` client)
+
+## Component Versions
+
+| Component             | Version                      | Pinned in                                  |
+|-----------------------|------------------------------|--------------------------------------------|
+| PostgreSQL            | 18.7                         | `docker-compose.yaml`                      |
+| Trino                 | 484                          | `docker-compose.yaml`                      |
+| Nessie                | 0.110.2                      | `docker-compose.yaml`                      |
+| MinIO server          | RELEASE.2025-10-15T17-29-55Z | `conf/minio/Dockerfile` (commit `9e49d5e`) |
+| MinIO client (`mc`)   | RELEASE.2025-08-13T08-35-41Z | `conf/minio/Dockerfile` (commit `7394ce0`) |
+| Go (MinIO build only) | 1.27.5                       | `conf/minio/Dockerfile`                    |
+| psycopg               | 3.3.11                       | `requirements.txt`                         |
+| trino (Python client) | 0.341.0                      | `requirements.txt`                         |
+| Faker                 | 40.83.0                      | `requirements.txt`                         |
+
+Do not change these versions between benchmark runs that are compared with each other.
 
 ## Quick Start
 
@@ -37,6 +54,44 @@ commits in the official upstream repositories. The build downloads Go dependenci
 and takes several minutes. Later starts reuse the local images. After changing
 [the source pins](conf/minio/Dockerfile), run `docker compose up -d --build`.
 The server stores objects in the `minio_data` volume.
+
+## Upgrading from PostgreSQL 16
+
+PostgreSQL 18 cannot open the data directory of PostgreSQL 16, and its Docker image
+keeps data in a different path. The stack therefore uses a new volume,
+`postgres18_data`. The old `postgres_data` volume is not modified. Starting the new
+version without the steps below gives an empty database. The Iceberg files stay in
+MinIO, but Nessie loses track of them, because its catalog is stored in PostgreSQL.
+
+Run the first block in bash **before** pulling the new version. The dumps contain account
+data and password hashes, `backup/` is ignored by Git.
+
+```bash
+mkdir -p backup
+docker compose stop trino nessie
+for db in nessie insyx scisci_lakehouse scisci_postgres; do
+  docker compose exec -T postgres sh -c "pg_dump -U \"\$POSTGRES_USER\" -Fc $db" > backup/$db.dump
+done
+ls -l backup          # every file must be larger than 0 bytes
+docker compose down   # without -v, which would delete the data
+```
+
+Then pull the new version, restore into the new volume and start the other services:
+
+```bash
+docker compose up -d --wait postgres
+for db in nessie insyx scisci_lakehouse scisci_postgres; do
+  docker compose exec -T postgres sh -c "pg_restore -U \"\$POSTGRES_USER\" --clean --if-exists --exit-on-error -d $db" < backup/$db.dump
+done
+docker compose exec -T postgres sh -c 'vacuumdb -U "$POSTGRES_USER" --all --analyze-only'
+docker compose up -d --build --wait
+make counts
+```
+
+Stop the backend during the upgrade if it uses this PostgreSQL for accounts. To go
+back, check out the previous version and run `docker compose up -d`: it uses the old
+volume. Delete the old volume only after checking the data:
+`docker volume rm <project>_postgres_data`.
 
 ## Service URLs
 

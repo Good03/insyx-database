@@ -4,3 +4,4 @@ __pycache__/
 benchmarks/*.csv
 staging/
 .venv
+backup/
