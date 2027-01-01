@@ -166,5 +166,4 @@ services:
 
 volumes:
   minio_data:
-  # Data of PostgreSQL 16 stays in the old postgres_data volume, see README.
   postgres18_data:
