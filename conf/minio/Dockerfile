@@ -1,4 +1,4 @@
-FROM golang:1.24.8-bookworm AS builder
+FROM golang:1.27.5-bookworm AS builder
 WORKDIR /src
 # Upstream MinIO RELEASE.2025-10-15T17-29-55Z and mc RELEASE.2025-08-13T08-35-41Z.
 RUN git init minio && cd minio && git fetch --depth 1 https://github.com/minio/minio.git 9e49d5e7a648f00e26f2246f4dc28e6b07f8c84a && git checkout --detach FETCH_HEAD

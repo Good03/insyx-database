@@ -52,7 +52,7 @@ services:
   # PostgreSQL – relational DB + Nessie backend
   # ─────────────────────────────────────────
   postgres:
-    image: postgres:16
+    image: postgres:18.7
     container_name: postgres
     restart: unless-stopped
     ports:
@@ -62,7 +62,8 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
       POSTGRES_DB: ${POSTGRES_DB}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      # Since PostgreSQL 18 the image keeps data in /var/lib/postgresql/<major>/docker.
+      - postgres18_data:/var/lib/postgresql
       - ./conf/postgres:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER} -d ${POSTGRES_DB}"]
@@ -84,7 +85,7 @@ services:
   # Backed by PostgreSQL for persistent metadata
   # ─────────────────────────────────────────
   nessie:
-    image: ghcr.io/projectnessie/nessie:0.99.0
+    image: ghcr.io/projectnessie/nessie:0.110.2
     container_name: nessie
     restart: unless-stopped
     ports:
@@ -131,7 +132,7 @@ services:
   # Trino – distributed SQL query engine
   # ─────────────────────────────────────────
   trino:
-    image: trinodb/trino:435
+    image: trinodb/trino:484
     container_name: trino
     restart: unless-stopped
     environment:
@@ -165,4 +166,4 @@ services:
 
 volumes:
   minio_data:
-  postgres_data:
+  postgres18_data:
